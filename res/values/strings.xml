@@ -53,4 +53,6 @@
 <item>dis_019</item>
 <item>dis_020</item>
 </string-array>
+    <string name="tts_preparing">Готовлю озвучку…</string>
+    <string name="tts_error">На телефоне нет русского голоса для озвучки</string>
 </resources>

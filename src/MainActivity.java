@@ -2,8 +2,11 @@ package com.bunker.audio;
 
 import android.app.Activity;
 import android.media.MediaPlayer;
+import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
+import android.speech.tts.TextToSpeech;
+import android.speech.tts.UtteranceProgressListener;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.BaseAdapter;
@@ -14,6 +17,9 @@ import android.widget.SeekBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import java.io.File;
+import java.util.Locale;
+
 public class MainActivity extends Activity {
 
     private String[] names, texts, raws;
@@ -22,6 +28,10 @@ public class MainActivity extends Activity {
     private final Handler handler = new Handler();
     private BaseAdapter adapter;
     private SeekBar seek;
+    private TextToSpeech tts;
+    private boolean ttsReady;
+    private int request; // bumped on every tap, close and destroy: older synthesis results are stale
+    private int pending = -1; // card being synthesized
 
     private final Runnable ticker = new Runnable() {
         @Override public void run() {
@@ -64,7 +74,7 @@ public class MainActivity extends Activity {
         list.setAdapter(adapter);
         list.setOnItemClickListener((parent, view, i, id) -> {
             showCard(i);
-            if (i != current) start(i);
+            if (i != current && i != pending) start(i);
         });
 
         findViewById(R.id.back).setOnClickListener(v -> showList());
@@ -121,9 +131,18 @@ public class MainActivity extends Activity {
     private void start(int i) {
         release();
         int resId = getResources().getIdentifier(raws[i], "raw", getPackageName());
-        player = resId == 0 ? null : MediaPlayer.create(this, resId);
+        if (resId != 0) {
+            play(i, MediaPlayer.create(this, resId));
+        } else {
+            update();
+            speak(i);
+        }
+    }
+
+    private void play(int i, MediaPlayer ready) {
+        player = ready;
         if (player == null) {
-            Toast.makeText(this, R.string.play_error, Toast.LENGTH_SHORT).show();
+            toast(R.string.play_error);
         } else {
             current = i;
             player.setOnCompletionListener(mp -> {
@@ -138,6 +157,63 @@ public class MainActivity extends Activity {
         }
         update();
     }
+
+    /** No recording: the phone's own Russian voice reads the card into a file, then it plays as usual. */
+    private void speak(int i) {
+        pending = i;
+        toast(R.string.tts_preparing);
+        if (ttsReady) {
+            synthesize(i);
+        } else if (tts == null) { // otherwise init is running and will pick up `pending`
+            tts = new TextToSpeech(this, status -> handler.post(() -> onTtsInit(status))); // post: may fire inside the constructor
+        }
+    }
+
+    private void onTtsInit(int status) {
+        if (tts == null) return; // destroyed
+        if (status != TextToSpeech.SUCCESS || tts.setLanguage(new Locale("ru")) < TextToSpeech.LANG_AVAILABLE) {
+            ttsFailed();
+            return;
+        }
+        ttsReady = true;
+        tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+            @Override public void onStart(String id) {}
+            @Override public void onDone(String id) { runOnUiThread(() -> onSynthesized(id)); }
+            @Override public void onError(String id) {
+                runOnUiThread(() -> { if (id.equals(String.valueOf(request))) ttsFailed(); });
+            }
+        });
+        if (pending != -1) synthesize(pending);
+    }
+
+    private void synthesize(int i) {
+        if (tts.synthesizeToFile(title(i) + ". " + texts[i], null, speech(i), String.valueOf(request))
+                != TextToSpeech.SUCCESS) ttsFailed();
+    }
+
+    private void onSynthesized(String id) {
+        if (pending == -1 || !id.equals(String.valueOf(request))) return;
+        int i = pending;
+        pending = -1;
+        play(i, MediaPlayer.create(this, Uri.fromFile(speech(i))));
+    }
+
+    private File speech(int i) { return new File(getCacheDir(), "tts_" + number(i) + ".wav"); }
+
+    /** Drops the engine too, so the next tap retries (the user may have just installed a voice). */
+    private void ttsFailed() {
+        shutdownTts();
+        if (pending != -1) toast(R.string.tts_error);
+        pending = -1;
+    }
+
+    private void shutdownTts() {
+        if (tts != null) tts.shutdown();
+        tts = null;
+        ttsReady = false;
+    }
+
+    private void toast(int message) { Toast.makeText(this, message, Toast.LENGTH_SHORT).show(); }
 
     /** Syncs every control with the player state. */
     private void update() {
@@ -166,6 +242,9 @@ public class MainActivity extends Activity {
         if (player != null) player.release();
         player = null;
         current = -1;
+        pending = -1;
+        request++;
+        if (ttsReady) tts.stop();
     }
 
     @Override
@@ -178,5 +257,6 @@ public class MainActivity extends Activity {
     protected void onDestroy() {
         super.onDestroy();
         release();
+        shutdownTts();
     }
 }
