@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+<string name="app_name">Бункер: озвучка</string>
+<string name="title">БУНКЕР</string>
+<string name="subtitle">Озвучка катастроф</string>
+<string name="card_title">Катастрофа %s</string>
+<string name="back">Назад</string>
+<string name="close_player">Закрыть плеер</string>
+<string name="play">Слушать</string>
+<string name="pause">Пауза</string>
+<string name="play_error">Не удалось воспроизвести запись</string>
+<string-array name="card_names">
+<item>КАТАСТРОФА 01 — Ядерная война</item>
+<item>КАТАСТРОФА 02 — Химическая война</item>
+<item>КАТАСТРОФА 03 — Метеорит</item>
+<item>КАТАСТРОФА 04 — ГМО-мутанты</item>
+<item>КАТАСТРОФА 05 — Динозавры</item>
+<item>КАТАСТРОФА 06 — Супервулканы</item>
+<item>КАТАСТРОФА 07 — Пандемия</item>
+<item>КАТАСТРОФА 08 — Всемирный потоп</item>
+<item>КАТАСТРОФА 09 — Восстание роботов</item>
+<item>КАТАСТРОФА 10 — Власть алгоритмов</item>
+<item>КАТАСТРОФА 11 — Информационная война</item>
+<item>КАТАСТРОФА 12 — Зомби-апокалипсис</item>
+<item>КАТАСТРОФА 13 — Потеря эстетики</item>
+<item>КАТАСТРОФА 14 — Страдающий Коля</item>
+<item>КАТАСТРОФА 15 — Зелёный эффект</item>
+<item>КАТАСТРОФА 16 — Котапокалипсис</item>
+<item>КАТАСТРОФА 17 — Инопланетяне</item>
+<item>КАТАСТРОФА 18 — Духи и призраки</item>
+<item>КАТАСТРОФА 19 — Русский эпос</item>
+<item>КАТАСТРОФА 20 — Ктулху</item>
+</string-array>
+<string-array name="card_raws">
+<item>dis_001</item>
+<item>dis_002</item>
+<item>dis_003</item>
+<item>dis_004</item>
+<item>dis_005</item>
+<item>dis_006</item>
+<item>dis_007</item>
+<item>dis_008</item>
+<item>dis_009</item>
+<item>dis_010</item>
+<item>dis_011</item>
+<item>dis_012</item>
+<item>dis_013</item>
+<item>dis_014</item>
+<item>dis_015</item>
+<item>dis_016</item>
+<item>dis_017</item>
+<item>dis_018</item>
+<item>dis_019</item>
+<item>dis_020</item>
+</string-array>
+</resources>

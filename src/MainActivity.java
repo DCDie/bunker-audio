@@ -1,0 +1,182 @@
+package com.bunker.audio;
+
+import android.app.Activity;
+import android.media.MediaPlayer;
+import android.os.Bundle;
+import android.os.Handler;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.BaseAdapter;
+import android.widget.ImageButton;
+import android.widget.ImageView;
+import android.widget.ListView;
+import android.widget.SeekBar;
+import android.widget.TextView;
+import android.widget.Toast;
+
+public class MainActivity extends Activity {
+
+    private String[] names, texts, raws;
+    private MediaPlayer player;
+    private int current = -1;
+    private final Handler handler = new Handler();
+    private BaseAdapter adapter;
+    private SeekBar seek;
+
+    private final Runnable ticker = new Runnable() {
+        @Override public void run() {
+            if (player == null) return;
+            if (!seek.isPressed()) showPosition(player.getCurrentPosition());
+            if (player.isPlaying()) handler.postDelayed(this, 500);
+        }
+    };
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_main);
+        names = getResources().getStringArray(R.array.card_names);
+        texts = getResources().getStringArray(R.array.card_texts);
+        raws = getResources().getStringArray(R.array.card_raws);
+        seek = findViewById(R.id.seek);
+
+        adapter = new BaseAdapter() {
+            @Override public int getCount() { return names.length; }
+            @Override public Object getItem(int i) { return names[i]; }
+            @Override public long getItemId(int i) { return i; }
+            @Override public View getView(int i, View row, ViewGroup parent) {
+                if (row == null) {
+                    row = getLayoutInflater().inflate(R.layout.row, parent, false);
+                    row.findViewById(R.id.thumb).setClipToOutline(true);
+                }
+                ((ImageView) row.findViewById(R.id.thumb)).setImageResource(art("thumb", i));
+                ((TextView) row.findViewById(R.id.number)).setText(number(i));
+                ((TextView) row.findViewById(R.id.name)).setText(title(i));
+                ((TextView) row.findViewById(R.id.preview)).setText(texts[i]);
+                ((ImageView) row.findViewById(R.id.icon)).setImageResource(
+                        i == current && player.isPlaying() ? R.drawable.ic_equalizer : R.drawable.ic_play);
+                row.setActivated(i == current);
+                return row;
+            }
+        };
+        findViewById(R.id.card_box).setClipToOutline(true);
+        ListView list = findViewById(R.id.list);
+        list.setAdapter(adapter);
+        list.setOnItemClickListener((parent, view, i, id) -> {
+            showCard(i);
+            if (i != current) start(i);
+        });
+
+        findViewById(R.id.back).setOnClickListener(v -> showList());
+        findViewById(R.id.track).setOnClickListener(v -> showCard(current));
+        findViewById(R.id.close).setOnClickListener(v -> {
+            release();
+            update();
+        });
+        findViewById(R.id.play).setOnClickListener(v -> {
+            if (player.isPlaying()) player.pause();
+            else player.start();
+            update();
+        });
+        seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar sb, int progress, boolean fromUser) {
+                if (fromUser && player != null) {
+                    player.seekTo(progress);
+                    showPosition(progress);
+                }
+            }
+            @Override public void onStartTrackingTouch(SeekBar sb) {}
+            @Override public void onStopTrackingTouch(SeekBar sb) {}
+        });
+    }
+
+    /** Names look like "КАТАСТРОФА 01 — Ядерная война". */
+    private String band(int i) { return names[i].split("—", 2)[0].trim(); }
+    private String title(int i) { return names[i].split("—", 2)[1].trim(); }
+    private String number(int i) { return band(i).replaceAll("\\D", ""); }
+
+    private int art(String prefix, int i) {
+        String name = String.format("%s_%03d", prefix, Integer.parseInt(number(i)));
+        return getResources().getIdentifier(name, "drawable", getPackageName());
+    }
+
+    private void showCard(int i) {
+        ((TextView) findViewById(R.id.card_title)).setText(getString(R.string.card_title, number(i)));
+        ((ImageView) findViewById(R.id.card_art)).setImageResource(art("art", i));
+        ((TextView) findViewById(R.id.card_name)).setText(title(i));
+        ((TextView) findViewById(R.id.card_text)).setText(texts[i]);
+        findViewById(R.id.card).scrollTo(0, 0);
+        setCardVisible(true);
+    }
+
+    private void showList() { setCardVisible(false); }
+
+    private void setCardVisible(boolean card) {
+        findViewById(R.id.card).setVisibility(card ? View.VISIBLE : View.INVISIBLE);
+        findViewById(R.id.list).setVisibility(card ? View.INVISIBLE : View.VISIBLE);
+        findViewById(R.id.card_header).setVisibility(card ? View.VISIBLE : View.GONE);
+        findViewById(R.id.list_header).setVisibility(card ? View.GONE : View.VISIBLE);
+    }
+
+    private void start(int i) {
+        release();
+        int resId = getResources().getIdentifier(raws[i], "raw", getPackageName());
+        player = resId == 0 ? null : MediaPlayer.create(this, resId);
+        if (player == null) {
+            Toast.makeText(this, R.string.play_error, Toast.LENGTH_SHORT).show();
+        } else {
+            current = i;
+            player.setOnCompletionListener(mp -> {
+                mp.seekTo(0);
+                update();
+                showPosition(0);
+            });
+            seek.setMax(player.getDuration());
+            ((TextView) findViewById(R.id.track)).setText(number(i) + " · " + title(i));
+            ((TextView) findViewById(R.id.total)).setText(time(player.getDuration()));
+            player.start();
+        }
+        update();
+    }
+
+    /** Syncs every control with the player state. */
+    private void update() {
+        boolean playing = player != null && player.isPlaying();
+        findViewById(R.id.player).setVisibility(player == null ? View.GONE : View.VISIBLE);
+        ImageButton play = findViewById(R.id.play);
+        play.setImageResource(playing ? R.drawable.ic_pause : R.drawable.ic_play);
+        play.setContentDescription(getString(playing ? R.string.pause : R.string.play));
+        findViewById(R.id.root).setKeepScreenOn(playing);
+        handler.removeCallbacks(ticker);
+        ticker.run();
+        adapter.notifyDataSetChanged();
+    }
+
+    private void showPosition(int ms) {
+        seek.setProgress(ms);
+        ((TextView) findViewById(R.id.elapsed)).setText(time(ms));
+    }
+
+    private static String time(int ms) {
+        return String.format("%d:%02d", ms / 60000, ms / 1000 % 60);
+    }
+
+    private void release() {
+        handler.removeCallbacks(ticker);
+        if (player != null) player.release();
+        player = null;
+        current = -1;
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (findViewById(R.id.card).getVisibility() == View.VISIBLE) showList();
+        else finish(); // default back only backgrounds a launcher activity on Android 12+
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        release();
+    }
+}

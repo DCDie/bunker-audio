@@ -1,0 +1,15 @@
+# Game content we don't own: add your own copies locally
+res/raw/
+res/values/card_texts.xml
+items.json
+
+# Signing key and build output
+*.keystore
+*.apk
+*.idsig
+build/
+res.zip
+classes/
+dexout/
+gen/
+.DS_Store
