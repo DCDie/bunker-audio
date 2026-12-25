@@ -1,7 +1,7 @@
 <p align="center"><img src="docs/banner.png" alt="Бункер: озвучка катастроф для Android"></p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Android-5.0%2B-F5D90A?style=flat-square&logo=android&logoColor=F5D90A&labelColor=0D0D0D" alt="Android 5.0+">
+  <img src="https://img.shields.io/badge/Android-6.0%2B-F5D90A?style=flat-square&logo=android&logoColor=F5D90A&labelColor=0D0D0D" alt="Android 6.0+">
   <img src="https://img.shields.io/github/v/release/DCDie/bunker-audio?style=flat-square&label=%D0%B2%D0%B5%D1%80%D1%81%D0%B8%D1%8F&color=F5D90A&labelColor=0D0D0D" alt="Последняя версия">
 </p>
 
@@ -11,7 +11,7 @@
 
 Помощник ведущего для настольной игры «Бункер». Нажмите на катастрофу: откроется карточка с иллюстрацией и текстом, и сразу зазвучит озвучка.
 
-**Установка:** скачайте APK на телефон, откройте его и разрешите установку из этого источника. Нужен Android 5.0 или новее, интернет не нужен.
+**Установка:** скачайте APK на телефон, откройте его и разрешите установку из этого источника. Нужен Android 6.0 или новее, интернет не нужен.
 
 > [!IMPORTANT]
 > Это неофициальный фанатский проект, не связанный с авторами и издателем игры. Озвучка и тексты карточек используются с разрешения правообладателей и входят только в APK, в исходном коде их нет. Иллюстрации нарисованы для этого проекта.

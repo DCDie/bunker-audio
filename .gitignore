@@ -5,6 +5,7 @@ items.json
 
 # Signing key and build output
 *.keystore
+audio.key
 *.apk
 *.idsig
 build/

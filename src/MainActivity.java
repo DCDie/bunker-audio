@@ -1,6 +1,7 @@
 package com.bunker.audio;
 
 import android.app.Activity;
+import android.media.MediaDataSource;
 import android.media.MediaPlayer;
 import android.net.Uri;
 import android.os.Bundle;
@@ -17,8 +18,14 @@ import android.widget.SeekBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.InputStream;
 import java.util.Locale;
+
+import javax.crypto.Cipher;
+import javax.crypto.spec.IvParameterSpec;
+import javax.crypto.spec.SecretKeySpec;
 
 public class MainActivity extends Activity {
 
@@ -132,10 +139,41 @@ public class MainActivity extends Activity {
         release();
         int resId = getResources().getIdentifier(raws[i], "raw", getPackageName());
         if (resId != 0) {
-            play(i, MediaPlayer.create(this, resId));
+            play(i, open(resId, Integer.parseInt(raws[i].substring(4)))); // "dis_NNN"
         } else {
             update();
             speak(i);
+        }
+    }
+
+    /** Recordings ship encrypted (see build.sh) and are decrypted in memory only. Null on failure. */
+    private MediaPlayer open(int resId, int number) {
+        MediaPlayer mp = new MediaPlayer();
+        try (InputStream in = getResources().openRawResource(resId)) {
+            ByteArrayOutputStream packed = new ByteArrayOutputStream();
+            byte[] buffer = new byte[65536];
+            for (int n; (n = in.read(buffer)) != -1; ) packed.write(buffer, 0, n);
+            byte[] iv = new byte[16]; // card number in the high bytes, the CTR block counter in the low ones
+            iv[0] = (byte) (number >> 8);
+            iv[1] = (byte) number;
+            Cipher cipher = Cipher.getInstance("AES/CTR/NoPadding");
+            cipher.init(Cipher.DECRYPT_MODE, new SecretKeySpec(AudioKey.key(), "AES"), new IvParameterSpec(iv));
+            byte[] audio = cipher.doFinal(packed.toByteArray());
+            mp.setDataSource(new MediaDataSource() {
+                @Override public int readAt(long position, byte[] out, int offset, int size) {
+                    if (position >= audio.length) return -1;
+                    int n = (int) Math.min(size, audio.length - position);
+                    System.arraycopy(audio, (int) position, out, offset, n);
+                    return n;
+                }
+                @Override public long getSize() { return audio.length; }
+                @Override public void close() {}
+            });
+            mp.prepare();
+            return mp;
+        } catch (Exception e) {
+            mp.release();
+            return null;
         }
     }
 
