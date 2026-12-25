@@ -1,4 +1,4 @@
-# Game content we don't own: add your own copies locally
+# Licensed game content: ships in the APK only
 res/raw/
 res/values/card_texts.xml
 items.json
